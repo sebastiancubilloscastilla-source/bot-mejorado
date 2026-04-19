@@ -1,0 +1,133 @@
+# This example requires the 'members' and 'message_content' privileged intents to function.
+
+import discord
+from discord.ext import commands
+import random, os
+import requests
+
+description = """An example bot to showcase the discord.ext.commands extension
+module.
+
+There are a number of utility commands being showcased here."""
+
+intents = discord.Intents.default()
+intents.members = True
+intents.message_content = True
+
+def get_duck_image_url():    
+    url = 'https://random-d.uk/api/random'
+    res = requests.get(url)
+    data = res.json()
+    return data['url']
+
+bot = commands.Bot(command_prefix='?', description=description, intents=intents)
+
+
+@bot.event
+async def on_ready():
+    # Tell the type checker that User is filled up at this point
+    assert bot.user is not None
+
+    print(f'Logged in as {bot.user} (ID: {bot.user.id})')
+    print('------')
+
+
+@bot.command()
+async def add(ctx, left: int, right: int):
+    """Adds two numbers together."""
+    await ctx.send(left + right)
+
+
+@bot.command()
+async def roll(ctx, dice: str):
+    """Rolls a dice in NdN format."""
+    try:
+        rolls, limit = map(int, dice.split('d'))
+    except Exception:
+        await ctx.send('Format has to be in NdN!')
+        return
+
+    result = ', '.join(str(random.randint(1, limit)) for r in range(rolls))
+    await ctx.send(result)
+
+
+@bot.command(description='For when you wanna settle the score some other way')
+async def choose(ctx, *choices: str):
+    """Chooses between multiple choices."""
+    await ctx.send(random.choice(choices))
+
+
+@bot.command()
+async def repeat(ctx, times: int, content='repeating...'):
+    """Repeats a message multiple times."""
+    for i in range(times):
+        await ctx.send(content)
+
+@bot.command()
+async def dato_curioso_de_los_numeros(ctx):
+    """menciona datos curiosos sean grandes o pequeños."""
+    datosnumeros = ["0.999… no es casi 1, es EXACTAMENTE 1",
+                    "1 googol, 10**100, es mas grande que el numero de atomos en el universo",
+                    "Piensa un número de 3 cifras distintas. invierte el numero y restalo, invierte el resultado y sumalo, siempre da 1089",
+                    "El numero 9 es el unico numero que al multiplicarlo por otro numero y sumar los digitos del resultado, da como resultado el mismo numero 9",
+                    "El numero 4 es considerado de mala suerte en algunos paises asiaticos porque su pronunciacion es similar a la palabra muerte"]
+    await ctx.send(random.choice(datosnumeros))
+
+@bot.command()
+async def ping(ctx):
+    """Checks the bot's latency."""
+    await ctx.send(f'Pong! {round(bot.latency * 1000)}ms')
+
+
+@bot.command()
+async def joined(ctx, member: discord.Member):
+    """Says when a member joined."""
+    # Joined at can be None in very bizarre cases so just handle that as well
+    if member.joined_at is None:
+        await ctx.send(f'{member} has no join date.')
+    else:
+        await ctx.send(f'{member} joined {discord.utils.format_dt(member.joined_at)}')
+
+
+@bot.group()
+async def cool(ctx):
+    """Says if a user is cool.
+
+    In reality this just checks if a subcommand is being invoked.
+    """
+    if ctx.invoked_subcommand is None:
+        await ctx.send(f'No, {ctx.subcommand_passed} is not cool')
+
+
+@cool.command(name='bot')
+async def _bot(ctx):
+    """Is the bot cool?"""
+    await ctx.send('Yes, the bot is cool.')
+
+@bot.command()
+async def pincher(ctx):
+    with open('pincher.jpg', 'rb') as f:
+        picture = discord.File(f)
+    await ctx.send(file=picture)
+
+@bot.command()
+async def matematicas(ctx):
+    listamate = os.listdir("matematicas")
+    matealeatorio = random.choice(listamate)
+    with open(f'matematicas/{matealeatorio}', 'rb') as f:
+        picture = discord.File(f)
+    await ctx.send(file=picture)
+
+@bot.command('duck')
+async def duck(ctx):
+    image_url = get_duck_image_url()
+    await ctx.send(image_url)
+
+@bot.command()
+async def meme(ctx):
+    url = 'https://meme-api.com/gimme'
+    res = requests.get(url)
+    data = res.json()
+    await ctx.send(data['url'])
+
+bot.run('your token')
